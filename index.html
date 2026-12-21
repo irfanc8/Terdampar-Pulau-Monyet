@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Terdampar: Pulau Monyet</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,17 +13,27 @@
 
 <div id="hud" class="hidden">
   <div id="bars">
-    <div class="bar-row"><span>Nyawa</span><div class="bar"><div id="hpFill"></div></div></div>
-    <div class="bar-row"><span>Lapar</span><div class="bar"><div id="hungerFill"></div></div></div>
+    <div class="bar-row"><span class="bar-ico hp-ico">♥</span><div class="bar"><div id="hpFill"></div></div></div>
+    <div class="bar-row"><span class="bar-ico food-ico">●</span><div class="bar"><div id="hungerFill"></div></div></div>
+    <div class="bar-row"><span class="bar-ico water-ico">◆</span><div class="bar"><div id="thirstFill"></div></div></div>
+    <div class="bar-row small"><span class="bar-ico stam-ico">⚡</span><div class="bar thin"><div id="stamFill"></div></div></div>
     <div id="dayLabel">Hari 1 · Pagi</div>
   </div>
   <div id="quest"></div>
-  <div id="invChips"></div>
+  <div id="bossBar" class="hidden"><div id="bossName">Bos</div><div class="bar boss"><div id="bossFill"></div></div></div>
+  <div id="hotbar"></div>
   <div id="toast"></div>
-  <div id="minimapWrap"><canvas id="minimap" width="96" height="96"></canvas></div>
-  <button id="muteBtn" class="round-btn">Suara: Nyala</button>
+  <div id="contextLabel"></div>
+  <div id="minimapWrap"><canvas id="minimap" width="104" height="104"></canvas></div>
+  <div id="topBtns">
+    <button id="mapBtn" class="round-btn">Peta</button>
+    <button id="pauseBtn" class="round-btn">Jeda</button>
+    <button id="muteBtn" class="round-btn">Suara</button>
+  </div>
   <div id="joyBase"><div id="joyKnob"></div></div>
+  <button id="runBtn">LARI</button>
   <div id="actionBtns">
+    <button id="monkeyBtn" class="small-btn">Monyet</button>
     <button id="eatBtn" class="small-btn">Makan</button>
     <button id="craftBtn" class="small-btn">Crafting</button>
     <button id="bagBtn" class="small-btn">Tas</button>
@@ -37,16 +49,16 @@
 </div>
 
 <div id="title">
+  <canvas id="titleArt" width="780" height="520"></canvas>
   <div id="titleCard">
-    <div id="titleArt"></div>
     <h1>Terdampar</h1>
-    <p class="subtitle">Pulau Monyet</p>
-    <p class="desc">Kapalmu karam. Kumpulkan kayu dan batu, buat alat, bangun camp, jinakkan monyet pembantu, dan bertahan hidup di pulau ini.</p>
+    <p class="subtitle">Pulau Monyet · v2.0</p>
+    <p class="desc">Kapalmu karam di pulau liar. Jelajahi hutan, rawa, gunung, dan reruntuhan kuil. Bangun camp, latih monyet pembantu, buat rakit, dan kalahkan penjaga kuil.</p>
     <button id="continueBtn" class="big-btn hidden">Lanjut Main</button>
     <button id="newBtn" class="big-btn">Main Baru</button>
     <div class="howto">
-      <p><b>Cara main:</b> joystick kiri untuk jalan, tombol AKSI untuk memukul pohon/batu, memetik beri, menyerang hewan, dan memberi beri ke monyet liar.</p>
-      <p>Buat kapak, api unggun, dan tenda lewat Crafting. Makan beri atau daging masak supaya tidak kelaparan. Malam hari hewan agresif lebih banyak.</p>
+      <p><b>Cara main:</b> joystick untuk jalan, tahan LARI untuk sprint. AKSI untuk memukul, memetik, mancing, minum, menyerang, dan memberi beri ke monyet.</p>
+      <p>Jaga nyawa, lapar, dan haus. Crafting alat bertingkat, bertani, masak, bangun dinding dan peti, atur mode monyet: Ikuti, Kumpul Kayu, Kumpul Batu, atau Jaga Camp.</p>
     </div>
   </div>
 </div>
@@ -55,6 +67,7 @@
   <div id="deadCard">
     <h1>Kamu Pingsan</h1>
     <p id="deadText">Kamu terbangun di dekat camp.</p>
+    <p id="deadStats"></p>
     <button id="respawnBtn" class="big-btn">Bangun Lagi</button>
   </div>
 </div>
