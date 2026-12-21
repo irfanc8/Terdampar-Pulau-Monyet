@@ -12,7 +12,7 @@ const WORLD=3600, TILE=48;
 const LAKE={x:2620,y:1080,rx:330,ry:230};
 const TEMPLE={x:2750,y:2550};
 const WRECK={x:760,y:3020};
-const SPAWN={x:1800,y:3060};
+const SPAWN={x:1800,y:2980};
 function noise2(x,y){const s=Math.sin(x*0.011+Math.sin(y*0.009)*2.1)*Math.cos(y*0.013+Math.sin(x*0.007)*1.7);return s;}
 function islandD(x,y){const dx=(x-1800)/1620,dy=(y-1800)/1580;return Math.sqrt(dx*dx+dy*dy)+noise2(x,y)*0.055;}
 function inLake(x,y){const dx=(x-LAKE.x)/LAKE.rx,dy=(y-LAKE.y)/LAKE.ry;return dx*dx+dy*dy<1;}
@@ -79,6 +79,9 @@ function buildSprites(){
   SPR.pillar=makeSprite([
     'ssssssss','sSSSSSSs','..ssss..','..sSSs..','..ssss..','..sSSs..','..ssss..','..sSSs..','..ssss..','ssssssss','ssssssss'],{s:'#b8a888',S:'#8f8065'});
   SPR.torch=makeSprite(['..ff..','.ffff.','.fyyf.','..tt..','..tt..','..tt..','..tt..'],{f:'#ff8f2e',y:'#ffd54f',t:'#6d4c2f'});
+  SPR.goblin=makeSprite(['.gg........gg.','..gggggggggg..','..gegggggge g..'.replace(' ',''),'...gggggggg...','....gffffg....','..tttttttttt..','.gttttttttttg.','.gttttttttttg.','..pppppppppp..','..ppp....ppp..','..ff......ff..'],{g:'#5da244',e:'#ffd54f',f:'#3c6e2a',t:'#7a4a2b',p:'#4a3520',f2:'#333'});
+  SPR.tiki=makeSprite(['..wwwwwwww..','.wwwwwwwwww.','.weewwwwee w.'.replace(' ',''),'.wwwwwwwwww.','..wwmmmmww..','...wwwwww...','..wwwwwwww..','.wwwwwwwwww.','.ww.wwww.ww.','.wwwwwwwwww.','..wwwwwwww..'],{w:'#8a5a33',e:'#ffd54f',m:'#54371d'});
+  SPR.cage=makeSprite(['bbbbbbbbbbbb','b.b.b..b.b.b','b.b.b..b.b.b','b.b.b..b.b.b','b.b.b..b.b.b','bbbbbbbbbbbb'],{b:'#6d4c2f'});
   SPR.raft=makeSprite([
     '.wwwwwwwwwwwwww.','wwwwwwwwwwwwwwww','wttwttwttwttwttw','wwwwwwwwwwwwwwww','.wwwwwwwwwwwwww.'],{w:'#a97448',t:'#6d4c2f'});
 }
@@ -93,33 +96,33 @@ function drawSpr(img,x,y,scale,flip){
 function shadow(x,y,rx){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,y,rx,rx*0.32,0,0,Math.PI*2);ctx.fill();}
 
 /* ---------- STATE ---------- */
-const ITEMS={wood:'Kayu',stone:'Batu',fiber:'Serat',berry:'Beri',coconut:'Kelapa',meat:'Daging',cookedMeat:'Daging Masak',fish:'Ikan',cookedFish:'Ikan Bakar',soup:'Sup',iron:'Besi',seed:'Bibit',corn:'Jagung',hide:'Kulit',gold:'Koin Emas'};
-const ICONS={wood:'🪵',stone:'🪨',fiber:'🌿',berry:'🫐',coconut:'🥥',meat:'🍖',cookedMeat:'🍗',fish:'🐟',cookedFish:'🍤',soup:'🍲',iron:'⛏️',seed:'🌱',corn:'🌽',hide:'🧥',gold:'🪙'};
+const ITEMS={pebble:'Kerikil',palmLeaf:'Daun Palem',rope:'Tali',banana:'Pisang',arrow:'Anak Panah',wood:'Kayu',stone:'Batu',fiber:'Serat',berry:'Beri',coconut:'Kelapa',meat:'Daging',cookedMeat:'Daging Masak',fish:'Ikan',cookedFish:'Ikan Bakar',soup:'Sup',iron:'Besi',seed:'Bibit',corn:'Jagung',hide:'Kulit',gold:'Koin Emas'};
+const ICONS={pebble:'🪨',palmLeaf:'🌴',rope:'🧵',banana:'🍌',arrow:'🏹',wood:'🪵',stone:'🪨',fiber:'🌿',berry:'🫐',coconut:'🥥',meat:'🍖',cookedMeat:'🍗',fish:'🐟',cookedFish:'🍤',soup:'🍲',iron:'⛏️',seed:'🌱',corn:'🌽',hide:'🧥',gold:'🪙'};
 let S=null;
 function newState(){
   return {v:2,day:1,time:0.32,quest:0,rain:0,rainTimer:180,
     player:{x:SPAWN.x,y:SPAWN.y,hp:100,hunger:90,thirst:85,stam:100,dir:'down',flip:false,walk:0,swing:0,raft:false},
-    inv:{wood:0,stone:0,fiber:0,berry:2,coconut:0,meat:0,cookedMeat:0,fish:0,cookedFish:0,soup:0,iron:0,seed:2,corn:0,hide:0,gold:0},
-    tools:{axe:0,pick:0,spear:0,armor:0,table:false,raft:false},
+    inv:{pebble:0,palmLeaf:0,rope:0,banana:0,arrow:0,wood:0,stone:0,fiber:0,berry:0,coconut:0,meat:0,cookedMeat:0,fish:0,cookedFish:0,soup:0,iron:0,seed:2,corn:0,hide:0,gold:0},
+    tools:{axe:0,pick:0,spear:0,armor:0,table:false,raft:false,multitool:false,club:false,bow:false,sail:false},island:1,islandCache:null,raftLoot:false,cage:{x:2050,y:2850,opened:false},tikiQuest:0,tikiKills:0,unlocked:['handAxe'],dodgeT:0,arrows:[],
     nodes:[],structures:[],monkeys:[],enemies:[],crops:[],chests:[],boss:null,bossDead:false,
     stats:{gathered:0,crafted:0,tamed:0,kills:0,fish:0,harvest:0},muted:false};
 }
 function genWorld(){
   const rnd=mulberry(20261221);S.nodes=[];S.enemies=[];S.crops=[];S.chests=[];
   const place=(type,n,test)=>{let tries=0,placed=0;while(placed<n&&tries<n*60){tries++;const x=200+rnd()*3200,y=200+rnd()*3200;const t=terrainAt(x,y);if(!test(t,x,y))continue;if(dist(x,y,SPAWN.x,SPAWN.y)<130)continue;S.nodes.push({type,x,y,hp:type==='ore'?7:type==='rock'?5:4,seed:rnd()*1000,respawn:0,shake:0});placed++;}};
-  place('palm',90,t=>t==='sand'||t==='grass');
-  place('tree',230,t=>t==='grass');
+  place('palm',165,t=>t==='sand'||t==='grass');
+  place('tree',165,t=>t==='grass');
   place('bamboo',60,t=>t==='swamp'||t==='grass');
   place('rock',110,t=>t==='grass'||t==='rocky'||t==='sand');
   place('ore',42,t=>t==='rocky');
   place('bush',90,t=>t==='grass'||t==='swamp');
-  place('tuft',130,t=>t==='grass'||t==='swamp');
+  place('tuft',260,t=>t==='grass'||t==='swamp');
   place('reed',36,(t,x,y)=>t==='swamp'||(inLake(x*1.0,y*1.0)===false&&dist(x,y,LAKE.x,LAKE.y)<430&&t!=='water'));
   for(let i=0;i<7;i++){const a=rnd()*Math.PI*2,r=180+rnd()*260;S.nodes.push({type:'pillar',x:TEMPLE.x+Math.cos(a)*r,y:TEMPLE.y+Math.sin(a)*r*0.8,hp:99,seed:rnd()*100,respawn:0,shake:0});}
   S.chests=[{x:TEMPLE.x,y:TEMPLE.y-40,opened:false,loot:{gold:25,iron:4,cookedMeat:2},trap:true},
             {x:WRECK.x+90,y:WRECK.y-60,opened:false,loot:{gold:10,berry:4,seed:3},trap:false},
             {x:900,y:900,opened:false,loot:{gold:15,hide:2},trap:false}];
-  for(let i=0;i<6;i++)spawnEnemy(i<3?'boar':'crab',true);
+  for(let i=0;i<8;i++)spawnEnemy(['boar','crab','goblin','goblin'][i%4],true);
   for(let i=0;i<5;i++){const x=900+rnd()*1800,y=900+rnd()*1800;if(!SOLID_TERRAIN(terrainAt(x,y)))S.monkeys.push(mkMonkey(x,y,false));}
   S.boss={type:'boss',x:TEMPLE.x+120,y:TEMPLE.y+90,hp:260,max:260,walk:0,atkCd:0,aggro:false};
 }
@@ -128,7 +131,7 @@ function spawnEnemy(type,anywhere){
   const rnd=Math.random;let x,y,tries=0;
   do{tries++;if(anywhere){x=300+rnd()*3000;y=300+rnd()*3000;}else{const a=rnd()*Math.PI*2;x=S.player.x+Math.cos(a)*620;y=S.player.y+Math.sin(a)*620;}x=clamp(x,150,WORLD-150);y=clamp(y,150,WORLD-150);}
   while((SOLID_TERRAIN(terrainAt(x,y))||dist(x,y,S.player.x,S.player.y)<260)&&tries<40);
-  const hp=type==='boar'?46:type==='snake'?30:26;
+  const hp=type==='boar'?46:type==='goblin'?40:type==='snake'?30:26;
   S.enemies.push({type,x,y,hp,max:hp,walk:0,atkCd:0,aggro:false,wanderT:rnd()*3,tx:x,ty:y,flip:false});
 }
 /* terrain pre-render: pixel tiles */
@@ -209,22 +212,22 @@ function musicTick(dt){if(!AC||!S||S.muted||!playing)return;musicTimer-=dt;if(mu
 
 /* ---------- CRAFTING & QUEST ---------- */
 const RECIPES=[
- {id:'axe1',icon:'🪓',name:'Kapak Batu',desc:'Tebang pohon lebih cepat',cost:{wood:3,stone:2},can:()=>S.tools.axe<1,apply:()=>S.tools.axe=1},
+ {id:'handAxe',icon:'🪓',name:'Kapak Tangan',desc:'Dari 2 kerikil — tebang palem!',cost:{pebble:2},can:()=>S.tools.axe<1,apply:()=>{S.tools.axe=1;unlockRecipes(['multitool','club','campfire','strawBed']);}},
  {id:'pick1',icon:'⛏️',name:'Beliung Batu',desc:'Tambang batu & bijih besi',cost:{wood:3,stone:3},can:()=>S.tools.pick<1,apply:()=>S.tools.pick=1},
  {id:'spear1',icon:'🗡️',name:'Tombak Kayu',desc:'Serangan +8',cost:{wood:4,fiber:2},can:()=>S.tools.spear<1,apply:()=>S.tools.spear=1},
  {id:'spear2',icon:'🔱',name:'Tombak Batu',desc:'Serangan +16',cost:{wood:3,stone:3,fiber:2},can:()=>S.tools.spear===1,apply:()=>S.tools.spear=2},
  {id:'spear3',icon:'⚔️',name:'Tombak Besi',desc:'Serangan +28, untuk bos!',cost:{wood:2,iron:4,fiber:2},can:()=>S.tools.spear===2,apply:()=>S.tools.spear=3},
  {id:'armor1',icon:'🍃',name:'Armor Daun',desc:'Damage masuk -25%',cost:{fiber:8},can:()=>S.tools.armor<1,apply:()=>S.tools.armor=1},
  {id:'armor2',icon:'🛡️',name:'Armor Kulit',desc:'Damage masuk -50%',cost:{hide:3,fiber:4},can:()=>S.tools.armor===1,apply:()=>S.tools.armor=2},
- {id:'table',icon:'🪑',name:'Meja Craft',desc:'Syarat bangunan besar',cost:{wood:8},can:()=>!S.tools.table,apply:()=>{S.tools.table=true;addStructure('table');}},
- {id:'campfire',icon:'🔥',name:'Api Unggun',desc:'Pulihkan HP, masak daging/ikan',cost:{wood:6,stone:4},apply:()=>addStructure('campfire')},
- {id:'tent',icon:'⛺',name:'Tenda',desc:'Titik bangun saat pingsan',cost:{wood:10,fiber:8},apply:()=>addStructure('tent')},
- {id:'wall',icon:'🧱',name:'Dinding Kayu',desc:'Penghalang camp',cost:{wood:4},needTable:true,apply:()=>addStructure('wall')},
- {id:'door',icon:'🚪',name:'Pintu Kayu',desc:'Pintu camp (bisa dilewati)',cost:{wood:5,fiber:1},needTable:true,apply:()=>addStructure('door')},
- {id:'floor',icon:'🟫',name:'Lantai Kayu',desc:'Alas camp',cost:{wood:3},needTable:true,apply:()=>addStructure('floor')},
- {id:'chestBox',icon:'📦',name:'Peti Penyimpanan',desc:'Simpan/ambil barang (AKSI)',cost:{wood:8,stone:2},needTable:true,apply:()=>addStructure('chestBox')},
- {id:'torch',icon:'🔦',name:'Obor',desc:'Cahaya malam di camp',cost:{wood:2,fiber:2},apply:()=>addStructure('torch')},
- {id:'raft',icon:'🛶',name:'Rakit',desc:'Berlayar di pantai & danau',cost:{wood:20,fiber:10},needTable:true,can:()=>!S.tools.raft,apply:()=>{S.tools.raft=true;addStructure('raft');}},
+ {id:'table',build:true,icon:'🪑',name:'Meja Craft',desc:'Syarat bangunan besar',cost:{wood:8},can:()=>!S.tools.table,apply:()=>{S.tools.table=true;addStructure('table');}},
+ {id:'campfire',build:true,icon:'🔥',name:'Api Unggun',desc:'Pulihkan HP, masak daging/ikan',cost:{wood:6,stone:4},apply:()=>addStructure('campfire')},
+ {id:'tent',build:true,icon:'⛺',name:'Tenda',desc:'Titik bangun saat pingsan',cost:{wood:10,fiber:8},apply:()=>addStructure('tent')},
+ {id:'wall',build:true,icon:'🧱',name:'Dinding Kayu',desc:'Penghalang camp',cost:{wood:4},needTable:true,apply:()=>addStructure('wall')},
+ {id:'door',build:true,icon:'🚪',name:'Pintu Kayu',desc:'Pintu camp (bisa dilewati)',cost:{wood:5,fiber:1},needTable:true,apply:()=>addStructure('door')},
+ {id:'floor',build:true,icon:'🟫',name:'Lantai Kayu',desc:'Alas camp',cost:{wood:3},needTable:true,apply:()=>addStructure('floor')},
+ {id:'chestBox',build:true,icon:'📦',name:'Peti Penyimpanan',desc:'Simpan/ambil barang (AKSI)',cost:{wood:8,stone:2},needTable:true,apply:()=>addStructure('chestBox')},
+ {id:'torch',build:true,icon:'🔦',name:'Obor',desc:'Cahaya malam di camp',cost:{wood:2,fiber:2},apply:()=>addStructure('torch')},
+ {id:'raft',build:true,icon:'🛶',name:'Rakit',desc:'Berlayar di pantai & danau',cost:{wood:20,fiber:10},needTable:true,can:()=>!S.tools.raft,apply:()=>{S.tools.raft=true;addStructure('raft');}},
  {id:'cookMeat',icon:'🍗',name:'Masak Daging',desc:'Dekat api unggun',cost:{meat:1},needFire:true,apply:()=>{S.inv.cookedMeat++;}},
  {id:'cookFish',icon:'🍤',name:'Bakar Ikan',desc:'Dekat api unggun',cost:{fish:1},needFire:true,apply:()=>{S.inv.cookedFish++;}},
  {id:'soup',icon:'🍲',name:'Sup Beri Jagung',desc:'Dekat api, lapar+haus pulih',cost:{berry:2,corn:1},needFire:true,apply:()=>{S.inv.soup++;}},
@@ -234,8 +237,14 @@ const RECIPES=[
 function nearStructure(type,r){return S.structures.some(s=>s.type===type&&dist(s.x,s.y,S.player.x,S.player.y)<(r||170));}
 function canAfford(cost){return Object.entries(cost).every(([k,v])=>S.inv[k]>=v);}
 function costText(cost){return Object.entries(cost).map(([k,v])=>`${ICONS[k]}${v}`).join(' ');}
+function unlockRecipes(ids){let baru=[];ids.forEach(i=>{if(!S.unlocked.includes(i)){S.unlocked.push(i);const r=RECIPES.find(x=>x.id===i);if(r)baru.push(r.name);}});if(baru.length)setTimeout(()=>toast('Resep baru terbuka: '+baru.join(', ')),600);}
 function craftById(id){
   const r=RECIPES.find(x=>x.id===id);if(!r)return false;
+  if(r.build){ // blueprint: taruh cetak biru, bahan diantar lalu dipukul
+    if(r.can&&!r.can())return false;
+    if(r.needTable&&!S.tools.table){toast('Butuh Meja Craft dulu');return false;}
+    addBlueprint(r);S.stats.crafted++;sfx('craft');toast('Blueprint '+r.name+': antar bahan, lalu AKSI untuk membangun');updateHUD();saveGame();return true;
+  }
   if(r.can&&!r.can())return false;
   if(r.needTable&&!S.tools.table){toast('Butuh Meja Craft dulu');return false;}
   if(r.needFire&&!nearStructure('campfire',190)){toast('Harus dekat api unggun');return false;}
@@ -255,8 +264,10 @@ function addStructure(type){
 }
 function plantCrop(kind){S.crops.push({kind,x:S.player.x+40,y:S.player.y+30,grow:0});}
 const QUESTS=[
- {text:'Kumpulkan 6 kayu',check:()=>S.inv.wood>=6||S.stats.gathered>=6,reward:{berry:2}},
- {text:'Buat Kapak Batu',check:()=>S.tools.axe>=1,reward:{stone:3}},
+ {text:'Ambil bekal dari rakit karam (AKSI)',check:()=>S.raftLoot,reward:{}},
+ {text:'Buat Kapak Tangan dari 2 kerikil',check:()=>S.tools.axe>=1,reward:{berry:2}},
+ {text:'Tebang palem: kumpul 6 kayu',check:()=>S.inv.wood>=6,reward:{banana:2}},
+ {text:'Buat Multitool (kayu+tali)',check:()=>S.tools.multitool,reward:{stone:3}},
  {text:'Buat Api Unggun',check:()=>S.structures.some(s=>s.type==='campfire'),reward:{meat:1}},
  {text:'Jinakkan 1 monyet (beri 2 beri)',check:()=>S.monkeys.some(m=>m.tamed),reward:{berry:4}},
  {text:'Buat Tenda',check:()=>S.structures.some(s=>s.type==='tent'),reward:{seed:3}},
@@ -302,7 +313,7 @@ function openPanel(title,html){panelOpen=true;$('panelTitle').textContent=title;
 function closePanel(){panelOpen=false;$('panel').classList.add('hidden');}
 $('panelClose').onclick=closePanel;
 function showCraft(){
-  const rows=RECIPES.filter(r=>!r.can||r.can()).map(r=>{
+  const rows=RECIPES.filter(r=>(!r.can||r.can())&&(S.unlocked.includes(r.id)||['handAxe','pick1','spear1','armor1','cookMeat','cookFish','soup','plantBerry','plantCorn','arrows'].includes(r.id))).map(r=>{
     const afford=canAfford(r.cost);
     const lock=(r.needTable&&!S.tools.table)?' · butuh Meja Craft':(r.needFire&&!nearStructure('campfire',190))?' · dekat api unggun':'';
     return`<div class="craft-row"><div class="ci">${r.icon}</div><div class="ct"><b>${r.name}</b><span>${r.desc}${lock}<br>${costText(r.cost)}</span></div><button data-craft="${r.id}" ${afford?'':'disabled'}>Buat</button></div>`;
@@ -455,9 +466,9 @@ function hitNode(n,axe,pick,byPlayer){
   n.hp-=dmg;
   const col={tree:'#66bb4a',palm:'#66bb4a',bamboo:'#9ccc65',rock:'#b0bec5',ore:'#d8b26a',bush:'#e5395a',tuft:'#aed581',reed:'#81c784'}[n.type]||'#fff';
   spawnParticles(n.x,n.y-46,col,6);
-  if(n.hp>0){if(byPlayer&&Math.random()<0.5){const drop={tree:'wood',palm:'wood',bamboo:'wood',rock:'stone',ore:'iron',bush:'berry',tuft:'fiber',reed:'fiber'}[n.type];give(drop,1,n.x,n.y);}return true;}
+  if(n.hp>0){if(byPlayer&&Math.random()<0.5){const drop={tree:'wood',palm:'palmLeaf',bamboo:'wood',rock:'pebble',ore:'iron',bush:'berry',tuft:'fiber',reed:'fiber'}[n.type];give(drop,1,n.x,n.y);}return true;}
   // habis
-  const drops={tree:[['wood',3]],palm:[['wood',2],['coconut',1]],bamboo:[['wood',2],['fiber',1]],rock:[['stone',3]],ore:[['iron',2],['stone',1]],bush:[['berry',3],['seed',1]],tuft:[['fiber',2]],reed:[['fiber',2]]}[n.type]||[];
+  const drops={tree:[['wood',3]],palm:[['wood',2],['coconut',1],['palmLeaf',2]],bamboo:[['wood',2],['fiber',1]],rock:[['stone',3]],ore:[['iron',2],['stone',1]],bush:[['berry',3],['seed',1]],tuft:[['fiber',2],['rope',1]],reed:[['fiber',2]]}[n.type]||[];
   drops.forEach(([k,v])=>give(k,v,n.x,n.y));
   n.respawn=75;spawnParticles(n.x,n.y-30,col,16,130,110);
   checkQuest();return true;
@@ -467,7 +478,7 @@ function killEnemy(e,isBoss){
   if(isBoss){S.bossDead=true;give('gold',40,e.x,e.y);give('hide',3,e.x,e.y);toast('KEPITING RAJA KALAH!');sfx('quest');}
   else{
     S.enemies.splice(S.enemies.indexOf(e),1);
-    give('meat',e.type==='boar'?2:1,e.x,e.y);
+    if(e.type==='goblin'){give('gold',3+Math.floor(Math.random()*5),e.x,e.y);if(S.tikiQuest===1){S.tikiKills++;toast('Quest tiki: goblin '+S.tikiKills+'/3');if(S.tikiKills>=3){S.tikiQuest=2;toast('Quest tiki selesai! Kembali ke patung');}}}else give('meat',e.type==='boar'?2:1,e.x,e.y);
     if(e.type==='boar'&&Math.random()<0.6)give('hide',1,e.x,e.y);
     toast('Hewan dikalahkan');
   }
@@ -533,7 +544,8 @@ function update(dt){
   updateMonkeys(dt);updateEnemies(dt);updateBoss(dt);
   // spawn malam
   const night=S.time>0.72||S.time<0.24;
-  if(Math.random()<dt*(night?0.05:0.012)&&S.enemies.length<(night?11:6))spawnEnemy(['boar','crab','snake'][Math.floor(Math.random()*3)],false);
+  if(Math.random()<dt*(night?0.05:0.012)&&S.enemies.length<(night?11:6))spawnEnemy(['boar','crab','snake','goblin','goblin'][Math.floor(Math.random()*5)],false);
+  updateArrows(dt);if(S.dodgeT>0)S.dodgeT-=dt;
   // partikel daun/kunang
   if(Math.random()<dt*2)particles.push({x:p.x+(Math.random()-0.5)*700,y:p.y-260,vx:14,vy:26,life:4,t:0,color:night?'#fff59d':'#81c784',size:3,grav:-4,drift:true});
   for(const pt of particles){pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=(pt.grav||0)*dt;}
@@ -548,7 +560,7 @@ function updateMonkeys(dt){
   const p=S.player,camp=campPos();
   for(const m of S.monkeys){
     if(!m.tamed){m.walk+=dt*2;if(Math.random()<dt*0.2){m.tx=m.x+(Math.random()-0.5)*220;m.ty=m.y+(Math.random()-0.5)*220;}if(m.tx)moveEntity(m,m.tx,m.ty,55,dt);continue;}
-    if(m.mode==='follow'){const a=S.monkeys.indexOf(m)*2.1;moveEntity(m,p.x+Math.cos(a)*62,p.y+Math.sin(a)*52+18,235,dt);}
+    if(m.mode==='follow'||m.mode==='train'||m.mode==='carry'){const a=S.monkeys.indexOf(m)*2.1;moveEntity(m,p.x+Math.cos(a)*62,p.y+Math.sin(a)*52+18,235,dt);}
     else if(m.mode==='guard'){
       const foe=S.enemies.find(e=>dist(e.x,e.y,camp.x,camp.y)<330);
       if(foe){if(moveEntity(m,foe.x,foe.y,250,dt)){m.hitT-=dt;if(m.hitT<=0){m.hitT=0.8;foe.hp-=7;spawnParticles(foe.x,foe.y-30,'#ffcc80',5);if(foe.hp<=0)killEnemy(foe,false);}}}
@@ -560,7 +572,7 @@ function updateMonkeys(dt){
         if(moveEntity(m,dest.x+30,dest.y+34,255,dt)){give(m.carry,1,m.x,m.y);m.carry=null;m.target=null;sfx('monkey');}
       }else{
         if(!m.target||m.target.hp<=0){let best=null,bd=1500;for(const n of S.nodes){if(!wantType.includes(n.type)||n.hp<=0)continue;const d=dist(n.x,n.y,camp.x,camp.y);if(d<bd){bd=d;best=n;}}m.target=best;}
-        if(m.target){if(moveEntity(m,m.target.x,m.target.y+36,250,dt)){m.hitT-=dt;m.walk+=dt*10;if(m.hitT<=0){m.hitT=0.75;const before=m.target.hp;hitNodeMonkey(m);}}}
+        if(m.target){if(moveEntity(m,m.target.x,m.target.y+36,250,dt)){m.hitT-=dt;m.walk+=dt*10;if(m.hitT<=0){m.hitT=m.tool?0.42:0.75;const before=m.target.hp;hitNodeMonkey(m);}}}
         else moveEntity(m,camp.x,camp.y+60,200,dt);
       }
     }
@@ -573,7 +585,7 @@ function hitNodeMonkey(m){
   else if(Math.random()<0.45)m.carry=m.mode==='wood'?'wood':'stone';
 }
 function hurtPlayer(dmg){
-  const p=S.player;const red=[0,0.25,0.5][S.tools.armor];
+  if(S.dodgeT>0.12)return;const p=S.player;const red=[0,0.25,0.5][S.tools.armor];
   p.hp-=dmg*(1-red);sfx('hurt');spawnParticles(p.x,p.y-36,'#ff5252',8);
   floater(p.x,p.y-76,'-'+Math.round(dmg*(1-red)),'#ff8a80');updateHUD();
 }
@@ -653,7 +665,7 @@ function drawNode(n,t){
   const sway=Math.sin(t*1.4+n.seed)*2;
   shadow(n.x,n.y+5,n.type==='tree'||n.type==='palm'?42:28);
   const spr={palm:SPR.palm,tree:SPR.tree,bamboo:SPR.bamboo,rock:SPR.rock,ore:SPR.ore,bush:SPR.bush,tuft:SPR.grassTuft,reed:SPR.reed,pillar:SPR.pillar}[n.type];
-  const scale={palm:6.4,tree:6.2,bamboo:6,rock:5.6,ore:5.6,bush:5.6,tuft:4.6,reed:5.4,pillar:8}[n.type]||5;
+  const scale={palm:7.6,tree:6.4,bamboo:6,rock:5.6,ore:5.6,bush:5.6,tuft:4.6,reed:5.4,pillar:8}[n.type]||5;
   drawSpr(spr,n.x+shake+(n.type==='palm'||n.type==='tree'?sway:0),n.y+8,scale,false);
   if(n.hp<4&&(n.type==='tree'||n.type==='rock'||n.type==='ore')){ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(n.x-24,n.y-spr.height*scale-8,48,6);ctx.fillStyle='#8bc34a';ctx.fillRect(n.x-23,n.y-spr.height*scale-7,46*n.hp/5,4);}
 }
@@ -662,7 +674,7 @@ function drawCharacter(x,y,kind,walk,flip,dir,swing){
   const frame=Math.floor(walk)%2;
   if(kind==='player'){
     const spr=dir==='up'?SPR.playerUp[frame]:dir==='down'?SPR.playerDown[frame]:SPR.playerSide[frame];
-    drawSpr(spr,x,y+8,5.6,flip&&dir!=='up'&&dir!=='down');
+    drawSpr(spr,x,y+8,4.3,flip&&dir!=='up'&&dir!=='down');
     if(swing>0){ // ayunan alat
       const a=-1.9+(0.28-swing)/0.28*2.4;
       ctx.save();ctx.translate(x+(flip?-20:20),y-34);ctx.rotate(flip?-a:a);
@@ -671,7 +683,8 @@ function drawCharacter(x,y,kind,walk,flip,dir,swing){
       ctx.beginPath();ctx.moveTo(42,-9);ctx.lineTo(58,0);ctx.lineTo(42,9);ctx.fill();ctx.restore();
     }else if(S.tools.spear>0){ctx.save();ctx.translate(x+(flip?-24:24),y-20);ctx.rotate(flip?2.5:0.65);ctx.fillStyle='#6d4c2f';ctx.fillRect(0,-2,46,5);ctx.fillStyle='#cfd8dc';ctx.beginPath();ctx.moveTo(46,-6);ctx.lineTo(58,0);ctx.lineTo(46,6);ctx.fill();ctx.restore();}
     if(S.tools.armor>0){ctx.fillStyle=S.tools.armor===2?'rgba(121,85,50,.55)':'rgba(67,160,71,.5)';ctx.fillRect(x-17,y-48,34,26);}
-  }else if(kind==='monkey'){drawSpr(SPR.monkey[frame],x,y+6,4.8,flip);}
+  }else if(kind==='monkey'){drawSpr(SPR.monkey[frame],x,y+6,3.9,flip);}
+  else if(kind==='goblin')drawSpr(SPR.goblin,x,y+6,4.4,flip);
   else if(kind==='boar')drawSpr(SPR.boar,x,y+6,5.6,flip);
   else if(kind==='boss')drawSpr(SPR.crab,x,y+10,13,flip);
   else if(kind==='crab')drawSpr(SPR.crab,x,y+5,4.6,flip);
@@ -833,3 +846,401 @@ window.__game={get S(){return S;},startGame,craftById,doAction,eatItem,setMonkey
     plant:(kind)=>{plantCrop(kind||'berry');S.crops[S.crops.length-1].grow=1;},
     structures:()=>S.structures.map(s=>s.type),
   }};
+
+/* ================= v2.1 REWORK: isometric + mekanik referensi ================= */
+const RAFT_LOOT={x:1860,y:3040},MERCHANT={x:1380,y:3120},TIKI={x:1750,y:2620};
+RECIPES.push(
+ {id:'multitool',icon:'🔨',name:'Multitool',desc:'Alat bangun blueprint',cost:{wood:2,rope:1},can:()=>!S.tools.multitool,apply:()=>{S.tools.multitool=true;unlockRecipes(['table','wall','door','floor','chestBox','torch','raft','furnace']);}},
+ {id:'club',icon:'🏏',name:'Pentungan',desc:'Pukulan +10',cost:{wood:5},can:()=>!S.tools.club,apply:()=>{S.tools.club=true;unlockRecipes(['bow']);}},
+ {id:'bow',icon:'🏹',name:'Busur Panah',desc:'Serang jarak jauh (tombol PANAH)',cost:{wood:4,rope:2},can:()=>!S.tools.bow,apply:()=>S.tools.bow=true},
+ {id:'arrows',icon:'➶',name:'Anak Panah ×5',desc:'Amunisi busur',cost:{wood:1,pebble:1},apply:()=>{S.inv.arrow+=5;}},
+ {id:'strawBed',icon:'🛏️',name:'Tempat Tidur Jerami',desc:'Tidur skip malam + save',build:true,cost:{palmLeaf:6,fiber:4},apply:()=>addStructure('strawBed')},
+ {id:'furnace',icon:'🧱',name:'Tungku Batu',desc:'Masak lebih cepat, cahaya',build:true,needTable:true,cost:{stone:10,wood:4},apply:()=>addStructure('furnace')},
+ {id:'sail',icon:'⛵',name:'Layar Rakit',desc:'Berlayar ke pulau kedua',cost:{palmLeaf:10,rope:4,wood:6},can:()=>S.tools.raft&&!S.tools.sail,apply:()=>S.tools.sail=true},
+);
+function addBlueprint(r){
+  const p=S.player;const off={down:[0,80],up:[0,-80],left:[-80,0],right:[80,0]}[p.dir]||[0,80];
+  let x=clamp(p.x+off[0],90,WORLD-90),y=clamp(p.y+off[1],90,WORLD-90);
+  if(r.id==='raft'){let best=null,bd=1e9;for(let a=0;a<16;a++){const tx=p.x+Math.cos(a/16*6.283)*160,ty=p.y+Math.sin(a/16*6.283)*160;const t=terrainAt(tx,ty);if(t==='water'||t==='sand'){const d=dist(tx,ty,p.x,p.y);if(d<bd){bd=d;best=[tx,ty];}}}if(best){x=best[0];y=best[1];}}
+  S.structures.push({type:'blueprint',buildId:r.id,need:{...r.cost},delivered:false,hits:0,x,y});
+}
+let __bpPos=null;
+function addStructure(type){
+  const p=S.player;const off={down:[0,64],up:[0,-64],left:[-64,0],right:[64,0]}[p.dir]||[0,64];
+  let x=__bpPos?__bpPos.x:clamp(p.x+off[0],80,WORLD-80),y=__bpPos?__bpPos.y:clamp(p.y+off[1],80,WORLD-80);
+  if(type==='raft'&&!__bpPos){let best=null,bd=1e9;for(let a=0;a<16;a++){const tx=p.x+Math.cos(a/16*6.283)*150,ty=p.y+Math.sin(a/16*6.283)*150;const t=terrainAt(tx,ty);if(t==='water'||t==='sand'){const d=dist(tx,ty,p.x,p.y);if(d<bd){bd=d;best=[tx,ty];}}}if(best){x=best[0];y=best[1];}}
+  S.structures.push({type,x,y,store:type==='chestBox'?{}:null});
+}
+function drawStructure(s,t){
+  const{x,y}=s;ctx.imageSmoothingEnabled=false;
+  if(s.type==='blueprint'){
+    ctx.save();ctx.globalAlpha=0.55;ctx.strokeStyle='#b3e5fc';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+    ctx.strokeRect(x-46,y-70,92,78);ctx.restore();
+    ctx.fillStyle='rgba(79,195,247,.18)';ctx.fillRect(x-46,y-70,92,78);
+    const r=RECIPES.find(rr=>rr.id===s.buildId);
+    ctx.font='900 15px sans-serif';ctx.textAlign='center';ctx.fillStyle='#e1f5fe';
+    ctx.fillText((r?r.icon+' '+r.name:'Blueprint'),x,y-80);
+    ctx.font='800 13px sans-serif';ctx.fillStyle=s.delivered?'#a5d6a7':'#ffe082';
+    ctx.fillText(s.delivered?('Pukul untuk membangun '+s.hits+'/3'):('Bahan: '+costText(s.need)),x,y+26);
+    return;
+  }
+  if(s.type==='strawBed'){shadow(x,y+6,48);ctx.fillStyle='#d9b45c';ctx.fillRect(x-48,y-16,96,30);ctx.fillStyle='#b8933d';for(let i=0;i<6;i++)ctx.fillRect(x-48+i*16,y-16,4,30);ctx.fillStyle='#f5ead2';ctx.fillRect(x-44,y-24,30,16);return;}
+  if(s.type==='furnace'){shadow(x,y+6,42);ctx.fillStyle='#7d8288';ctx.fillRect(x-38,y-62,76,68);ctx.fillStyle='#5d6167';ctx.fillRect(x-30,y-74,60,14);ctx.fillStyle='#2b1d12';ctx.fillRect(x-17,y-40,34,34);const fl=1+Math.sin(t*10+x)*0.15;ctx.fillStyle='#ff9800';ctx.beginPath();ctx.moveTo(x-11,y-8);ctx.lineTo(x,y-34*fl);ctx.lineTo(x+11,y-8);ctx.fill();return;}
+  if(s.type==='ruinWall'){shadow(x,y+6,40);ctx.fillStyle='#a69572';ctx.fillRect(x-42,y-56,84,62);ctx.fillStyle='#8f8065';for(let i=0;i<3;i++)ctx.fillRect(x-42,y-56+i*21,84,4);for(let i=0;i<4;i++)ctx.fillRect(x-42+i*21,y-56+(i%2)*21,4,21);ctx.fillStyle='#66bb4a';ctx.fillRect(x-42,y-62,30,8);ctx.fillRect(x+8,y-60,24,7);return;}
+  // struktur lama: gambar ulang ringkas pixel
+  shadow(x,y+6,s.type==='tent'?52:34);
+  if(s.type==='campfire'){
+    ctx.fillStyle='#6d4c2f';for(let i=0;i<5;i++){ctx.save();ctx.translate(x,y);ctx.rotate(i*1.26);ctx.fillRect(-26,-5,52,10);ctx.restore();}
+    ctx.fillStyle='#8d9299';for(let i=0;i<8;i++){const a=i/8*6.283;ctx.fillRect(x+Math.cos(a)*30-6,y+Math.sin(a)*16-5,12,10);}
+    const fl=1+Math.sin(t*11+x)*0.16;
+    ctx.fillStyle='#e65100';ctx.beginPath();ctx.moveTo(x-17,y+2);ctx.lineTo(x,y-44*fl);ctx.lineTo(x+17,y+2);ctx.fill();
+    ctx.fillStyle='#ff9800';ctx.beginPath();ctx.moveTo(x-11,y+2);ctx.lineTo(x,y-32*fl);ctx.lineTo(x+11,y+2);ctx.fill();
+    ctx.fillStyle='#ffd54f';ctx.beginPath();ctx.moveTo(x-6,y+2);ctx.lineTo(x,y-19*fl);ctx.lineTo(x+6,y+2);ctx.fill();
+    if(Math.random()<0.25)particles.push({x:x+(Math.random()-0.5)*18,y:y-38,vx:6,vy:-46,life:1.1,t:0,color:'rgba(200,200,200,.8)',size:5,grav:-12,drift:true});
+  }else if(s.type==='tent'){
+    ctx.fillStyle='#c96f2e';ctx.beginPath();ctx.moveTo(x-58,y+8);ctx.lineTo(x,y-74);ctx.lineTo(x+58,y+8);ctx.fill();
+    ctx.fillStyle='#a8561f';ctx.beginPath();ctx.moveTo(x,y-74);ctx.lineTo(x+58,y+8);ctx.lineTo(x+16,y+8);ctx.fill();
+    ctx.fillStyle='#3a2413';ctx.beginPath();ctx.moveTo(x-17,y+8);ctx.lineTo(x,y-38);ctx.lineTo(x+17,y+8);ctx.fill();
+    ctx.fillStyle='#f2b234';ctx.fillRect(x-2,y-88,4,16);ctx.beginPath();ctx.moveTo(x+2,y-88);ctx.lineTo(x+20,y-81);ctx.lineTo(x+2,y-74);ctx.fill();
+  }else if(s.type==='wall'){
+    ctx.fillStyle='#8a5a33';for(let i=-2;i<=2;i++)ctx.fillRect(x+i*17-8,y-58,16,64);
+    ctx.fillStyle='#6d4222';ctx.fillRect(x-46,y-46,92,9);ctx.fillRect(x-46,y-20,92,9);
+    ctx.fillStyle='#a97448';for(let i=-2;i<=2;i++)ctx.fillRect(x+i*17-8,y-64,16,8);
+  }else if(s.type==='door'){
+    ctx.fillStyle='#6d4222';ctx.fillRect(x-42,y-62,10,68);ctx.fillRect(x+32,y-62,10,68);ctx.fillRect(x-42,y-68,84,10);
+    ctx.fillStyle='#96683a';ctx.fillRect(x-30,y-56,60,62);ctx.fillStyle='#7a5228';for(let i=0;i<3;i++)ctx.fillRect(x-30+i*20,y-56,4,62);
+    ctx.fillStyle='#f2b234';ctx.fillRect(x+18,y-28,7,7);
+  }else if(s.type==='floor'){ctx.fillStyle='#a97c50';ctx.fillRect(x-48,y-30,96,62);ctx.fillStyle='#8a6238';for(let i=0;i<4;i++)ctx.fillRect(x-48,y-30+i*16,96,3);}
+  else if(s.type==='table'){ctx.fillStyle='#8a5a33';ctx.fillRect(x-42,y-38,84,14);ctx.fillRect(x-36,y-24,10,30);ctx.fillRect(x+26,y-24,10,30);ctx.fillStyle='#b0bec5';ctx.fillRect(x-24,y-48,26,10);ctx.fillStyle='#e53935';ctx.fillRect(x+12,y-46,16,8);}
+  else if(s.type==='chestBox')drawSpr(SPR.chest,x,y+8,6.4,false);
+  else if(s.type==='torch'){drawSpr(SPR.torch,x,y+6,6,false);const fl=1+Math.sin(t*13+x)*0.2;ctx.fillStyle='rgba(255,170,40,.85)';ctx.beginPath();ctx.arc(x,y-42,10*fl,0,7);ctx.fill();}
+  else if(s.type==='raft'){drawSpr(SPR.raft,x,y+16,7,false);ctx.fillStyle='#6d4c2f';ctx.fillRect(x-3,y-64,6,58);ctx.fillStyle=S.tools.sail?'#f5ead2':'rgba(245,234,210,.45)';ctx.beginPath();ctx.moveTo(x+3,y-62);ctx.lineTo(x+42,y-16);ctx.lineTo(x+3,y-16);ctx.fill();}
+}
+/* --- konteks & aksi diperluas --- */
+function contextTarget(){
+  const p=S.player;
+  const boss=S.boss&&!S.bossDead&&dist(S.boss.x,S.boss.y,p.x,p.y)<130?S.boss:null;
+  if(boss)return{kind:'boss',e:boss,label:'Serang Kepiting Raja!'};
+  const enemy=nearest(S.enemies,110);
+  if(enemy)return{kind:'enemy',e:enemy,label:'Serang '+({boar:'babi hutan',crab:'kepiting',snake:'ular',goblin:'goblin pulau'}[enemy.type])};
+  if(!S.raftLoot&&dist(p.x,p.y,RAFT_LOOT.x,RAFT_LOOT.y)<120)return{kind:'raftLoot',e:null,label:'Ambil bekal rakit karam'};
+  if(S.cage&&!S.cage.opened&&dist(p.x,p.y,S.cage.x,S.cage.y)<105)return{kind:'cage',e:null,label:'Bebaskan monyet dari kandang'};
+  if(dist(p.x,p.y,TIKI.x,TIKI.y)<110)return{kind:'tiki',e:null,label:'Patung tiki: quest'};
+  if(dist(p.x,p.y,MERCHANT.x,MERCHANT.y)<125)return{kind:'merchant',e:null,label:'Pedagang misterius: jual-beli'};
+  const bp=nearest(S.structures,105,s=>s.type==='blueprint');
+  if(bp)return{kind:'blueprint',e:bp,label:bp.delivered?'Pukul blueprint (multitool)':'Antar bahan blueprint'};
+  const bed=nearest(S.structures,95,s=>s.type==='strawBed'||s.type==='tent');
+  if(bed&&(S.time>0.7||S.time<0.26))return{kind:'sleep',e:bed,label:'Tidur sampai pagi'};
+  const wild=nearest(S.monkeys,105,m=>!m.tamed);
+  if(wild)return{kind:'monkey',e:wild,label:S.inv.banana>0?'Beri pisang ke monyet':'Beri 2 beri ke monyet'};
+  const chest=S.chests.find(c=>!c.opened&&dist(c.x,c.y,p.x,p.y)<95);
+  if(chest)return{kind:'chest',e:chest,label:'Buka peti harta'};
+  const crop=S.crops.find(c=>c.grow>=1&&dist(c.x,c.y,p.x,p.y)<90);
+  if(crop)return{kind:'crop',e:crop,label:'Panen '+(crop.kind==='berry'?'beri':'jagung')};
+  const box=nearest(S.structures,95,s=>s.type==='chestBox');
+  if(box)return{kind:'box',e:box,label:'Peti penyimpanan'};
+  const raft=nearest(S.structures,115,s=>s.type==='raft');
+  if(raft&&!p.raft)return{kind:'raft',e:raft,label:S.tools.sail?'Naik rakit / berlayar':'Naik rakit'};
+  if(p.raft)return{kind:'unraft',e:null,label:S.tools.sail?'Berlayar ke pulau lain / turun':'Turun dari rakit'};
+  const node=nearest(S.nodes,105,n=>n.hp>0&&n.type!=='pillar');
+  if(node)return{kind:'node',e:node,label:({palm:'Tebang palem kelapa',tree:'Tebang pohon',bamboo:'Potong bambu',rock:'Pukul batu (kerikil)',ore:'Tambang bijih besi',bush:'Petik beri',tuft:'Potong rumput panjang',reed:'Ambil serat rawa'}[node.type])};
+  const tHere=terrainAt(p.x,p.y);
+  const nearWater=['water','sand'].includes(tHere)||dist(p.x,p.y,LAKE.x,LAKE.y)<LAKE.rx+90;
+  if(nearWater)return{kind:'water',e:null,label:p.thirst<65?'Minum air':'Mancing'};
+  return null;
+}
+function mimicLearn(task){
+  for(const m of S.monkeys){if(m.tamed&&m.mode==='train'&&dist(m.x,m.y,S.player.x,S.player.y)<300){
+    m.mode=task;sfx('monkey');spawnParticles(m.x,m.y-44,'#fff59d',10,60,80);
+    toast('Monyet meniru! Mode: '+MODES.find(x=>x[0]===task)[1]);}}
+}
+function doAction(){
+  if(!playing||panelOpen)return;audioInit();
+  const p=S.player;p.swing=0.28;
+  const ctxT=contextTarget();if(!ctxT){sfx('hit');return;}
+  const e=ctxT.e;
+  if(ctxT.kind==='raftLoot'){
+    S.raftLoot=true;give('pebble',3,RAFT_LOOT.x,RAFT_LOOT.y);give('palmLeaf',2,RAFT_LOOT.x,RAFT_LOOT.y);
+    give('rope',1,RAFT_LOOT.x,RAFT_LOOT.y);give('berry',3,RAFT_LOOT.x,RAFT_LOOT.y);give('banana',1,RAFT_LOOT.x,RAFT_LOOT.y);
+    toast('Bekal rakit: kerikil, daun palem, tali, beri, pisang');sfx('quest');
+  }else if(ctxT.kind==='cage'){
+    S.cage.opened=true;const m=mkMonkey(S.cage.x+50,S.cage.y+30,false);m.rescued=true;S.monkeys.push(m);
+    toast('Monyet bebas! Beri pisang/beri untuk menjinakkan');sfx('monkey');spawnParticles(S.cage.x,S.cage.y-40,'#a5d6a7',14);
+  }else if(ctxT.kind==='tiki'){showTiki();}
+  else if(ctxT.kind==='merchant'){showMerchant();}
+  else if(ctxT.kind==='sleep'){
+    S.day++;S.time=0.32;p.hp=100;p.hunger=Math.max(20,p.hunger-18);p.thirst=Math.max(20,p.thirst-22);
+    toast('Pagi hari ke-'+S.day+'. Badan segar!');sfx('quest');saveGame();checkQuest();
+  }else if(ctxT.kind==='blueprint'){
+    if(!e.delivered){
+      if(!canAfford(e.need)){toast('Bahan kurang: '+costText(e.need));}
+      else{Object.entries(e.need).forEach(([k,v])=>S.inv[k]-=v);e.delivered=true;toast('Bahan terantar! Pukul 3x untuk membangun');sfx('pick');}
+    }else{
+      if(!S.tools.multitool&&e.buildId!=='campfire'&&e.buildId!=='strawBed'){toast('Butuh Multitool untuk membangun');}
+      else{e.hits++;sfx('hit');spawnParticles(e.x,e.y-40,'#d7ccc8',8);
+        if(e.hits>=3){const r=RECIPES.find(rr=>rr.id===e.buildId);S.structures.splice(S.structures.indexOf(e),1);
+          __bpPos={x:e.x,y:e.y};if(r)r.apply();__bpPos=null;
+          if(e.buildId==='raft')unlockRecipes(['sail']);
+          if(e.buildId==='table')unlockRecipes(['wall','door','floor','chestBox','furnace']);
+          toast('Terbangun: '+(r?r.name:e.buildId));sfx('quest');checkQuest();}}
+    }
+  }else if(ctxT.kind==='boss'||ctxT.kind==='enemy'){
+    const dmg=6+[0,8,16,28][S.tools.spear]+(S.tools.club?10:0)+Math.random()*5;
+    e.hp-=dmg;e.aggro=true;sfx('hit');spawnParticles(e.x,e.y-30,'#ff5252',7);
+    floater(e.x,e.y-70,'-'+Math.round(dmg),'#ff8a80');mimicLearn('guard');
+    if(e.hp<=0)killEnemy(e,ctxT.kind==='boss');
+  }else if(ctxT.kind==='monkey'){
+    if(S.inv.banana>0){S.inv.banana--;}
+    else if(S.inv.berry>=2){S.inv.berry-=2;}
+    else{toast('Butuh pisang atau 2 beri');return;}
+    e.tamed=true;e.mode='train';S.stats.tamed++;
+    spawnParticles(e.x,e.y-40,'#ff80ab',12,70,90);sfx('monkey');
+    toast('Monyet jinak! Mode LATIH: lakukan aksi di dekatnya, dia meniru');checkQuest();
+  }else if(ctxT.kind==='chest'){
+    e.opened=true;sfx('quest');Object.entries(e.loot).forEach(([k,v])=>give(k,v,e.x,e.y));toast('Peti harta terbuka!');
+    if(e.trap){p.hp-=12;spawnParticles(p.x,p.y-30,'#b0bec5',14);toast('Jebakan jarum! -12 nyawa');sfx('hurt');}
+  }else if(ctxT.kind==='crop'){
+    S.crops.splice(S.crops.indexOf(e),1);S.stats.harvest++;
+    if(e.kind==='berry'){give('berry',3,e.x,e.y);give('seed',1,e.x,e.y);}else{give('corn',2,e.x,e.y);give('seed',1,e.x,e.y);}
+    sfx('pick');checkQuest();
+  }else if(ctxT.kind==='box'){
+    let moved=0;['wood','stone','iron','fiber','palmLeaf'].forEach(k=>{const n=Math.floor(S.inv[k]/2);if(n>0){S.inv[k]-=n;e.store[k]=(e.store[k]||0)+n;moved+=n;}});
+    if(moved===0){Object.entries(e.store).forEach(([k,v])=>{S.inv[k]+=v;});e.store={};toast('Isi peti diambil');}
+    else toast('Disimpan ke peti: '+moved+' barang');sfx('pick');
+  }else if(ctxT.kind==='raft'){p.raft=true;p.x=e.x;p.y=e.y;sfx('splash');toast(S.tools.sail?'Di rakit: AKSI lagi untuk berlayar ke pulau lain':'Naik rakit! Buat layar untuk berlayar jauh');}
+  else if(ctxT.kind==='unraft'){
+    if(S.tools.sail){travelIsland();}
+    else{let best=null,bd=1e9;for(let a=0;a<24;a++)for(let r=60;r<320;r+=40){const tx=p.x+Math.cos(a/24*6.283)*r,ty=p.y+Math.sin(a/24*6.283)*r;if(!SOLID_TERRAIN(terrainAt(tx,ty))){const d=dist(tx,ty,p.x,p.y);if(d<bd){bd=d;best=[tx,ty];}}}
+      if(best){const raft=S.structures.find(s=>s.type==='raft');if(raft){raft.x=p.x;raft.y=p.y;}p.x=best[0];p.y=best[1];p.raft=false;sfx('splash');}
+      else toast('Tidak ada daratan dekat');}
+  }else if(ctxT.kind==='node'){
+    hitNode(e,S.tools.axe,S.tools.pick,true);
+    mimicLearn((e.type==='rock'||e.type==='ore')?'stone':'wood');
+  }else if(ctxT.kind==='water'){
+    if(p.thirst<65){p.thirst=clamp(p.thirst+45,0,100);sfx('splash');spawnParticles(p.x,p.y-20,'#81d4fa',8);toast('Minum... haus pulih');}
+    else{if(fishTimer>0){toast('Menunggu ikan...');return;}
+      fishTimer=1.6;sfx('splash');spawnParticles(p.x+(p.flip?-50:50),p.y-10,'#b3e5fc',10);
+      setTimeout(()=>{if(!playing)return;if(Math.random()<0.78){give('fish',1);S.stats.fish++;sfx('pick');toast('Dapat ikan!');checkQuest();}else toast('Ikan lepas...');updateHUD();},1500);}
+  }
+  updateHUD();checkQuest();
+}
+function showTiki(){
+  let html='';
+  if(S.tikiQuest===0)html='<p class="legend">Patung tiki berbisik: "Kalahkan 3 goblin pulau, bawa kabar baik, ambil hadiah peti."</p><div class="craft-row"><div class="ct"><b>Terima quest tiki</b></div><button id="tikiAccept">Terima</button></div>';
+  else if(S.tikiQuest===1)html=`<p class="legend">Quest tiki berjalan: goblin dikalahkan ${S.tikiKills}/3.</p>`;
+  else if(S.tikiQuest===2)html='<p class="legend">Patung tiki senang! Hadiah peti untukmu.</p><div class="craft-row"><div class="ct"><b>Ambil hadiah</b><span>30 koin, 3 pisang, 2 daging masak</span></div><button id="tikiClaim">Ambil</button></div>';
+  else html='<p class="legend">Patung tiki diam. Pulau berterima kasih.</p>';
+  openPanel('Patung Tiki',html);
+  const a=$('tikiAccept');if(a)a.onclick=()=>{S.tikiQuest=1;S.tikiKills=0;toast('Quest tiki: kalahkan 3 goblin');closePanel();};
+  const c=$('tikiClaim');if(c)c.onclick=()=>{S.tikiQuest=3;give('gold',30);give('banana',3);give('cookedMeat',2);sfx('quest');closePanel();updateHUD();};
+}
+function showMerchant(){
+  const rows=[
+    ['banana','Beli Pisang','5 koin',5],['arrow','Beli Anak Panah ×5','6 koin',6],['seed','Beli Bibit ×3','4 koin',4],['cookedMeat','Beli Daging Masak','8 koin',8],
+  ].map(([k,n,d,price])=>`<div class="craft-row"><div class="ci">${ICONS[k]}</div><div class="ct"><b>${n}</b><span>${d} · koinmu ${S.inv.gold}</span></div><button data-buy="${k}:${price}" ${S.inv.gold>=price?'':'disabled'}>Beli</button></div>`).join('');
+  const sell=[['wood','Jual 5 Kayu','+4 koin'],['stone','Jual 5 Batu','+5 koin'],['iron','Jual 1 Besi','+6 koin'],['gold','—','']]
+    .filter(([k])=>k!=='gold').map(([k,n,d])=>`<div class="craft-row"><div class="ci">${ICONS[k]}</div><div class="ct"><b>${n}</b><span>${d} · punya ${S.inv[k]}</span></div><button data-sell="${k}">Jual</button></div>`).join('');
+  openPanel('Pedagang Misterius','<p class="legend">"Psst... barang bagus dari seberang laut."</p>'+rows+sell);
+  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const[k,price]=b.dataset.buy.split(':');if(S.inv.gold<+price)return;S.inv.gold-=+price;S.inv[k]+=(k==='arrow'?5:k==='seed'?3:1);sfx('pick');showMerchant();updateHUD();});
+  document.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const k=b.dataset.sell;const need=k==='iron'?1:5;if(S.inv[k]<need){toast('Barang kurang');return;}S.inv[k]-=need;S.inv.gold+=k==='wood'?4:k==='stone'?5:6;sfx('pick');showMerchant();updateHUD();});
+}
+function travelIsland(){
+  const cache={nodes:S.nodes,structures:S.structures,enemies:S.enemies,chests:S.chests,boss:S.boss,bossDead:S.bossDead,cage:S.cage,raftLoot:S.raftLoot};
+  const prev=S.islandCache;S.islandCache=cache;
+  S.island=S.island===1?2:1;
+  if(prev){S.nodes=prev.nodes;S.structures=prev.structures;S.enemies=prev.enemies;S.chests=prev.chests;S.boss=prev.boss;S.bossDead=prev.bossDead;S.cage=prev.cage;S.raftLoot=prev.raftLoot;}
+  else{genWorld();for(let i=0;i<7;i++)spawnEnemy('goblin',true);S.raftLoot=true;}
+  S.player.x=SPAWN.x;S.player.y=SPAWN.y;S.player.raft=false;
+  if(!S.structures.some(s=>s.type==='raft'))S.structures.push({type:'raft',x:RAFT_LOOT.x,y:RAFT_LOOT.y,store:null});
+  toast(S.island===2?'Pulau kedua! Lebih liar, goblin lebih banyak':'Kembali ke pulau pertama');
+  sfx('quest');saveGame();updateHUD();
+}
+/* dodge + panah */
+function doDodge(){
+  if(!playing||panelOpen||S.dodgeT>0)return;const p=S.player;
+  if(p.stam<18){toast('Stamina kurang');return;}
+  p.stam-=18;S.dodgeT=0.38;
+  const dir={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.dir]||[0,1];
+  const nx=clamp(p.x+dir[0]*185,60,WORLD-60),ny=clamp(p.y+dir[1]*185,60,WORLD-60);
+  if(p.raft||!SOLID_TERRAIN(terrainAt(nx,ny))){p.x=nx;p.y=ny;}
+  spawnParticles(p.x,p.y-14,'#d7ccc8',10,80,50);sfx('splash');
+}
+function shootArrow(){
+  if(!playing||panelOpen)return;const p=S.player;
+  if(!S.tools.bow){toast('Belum punya busur');return;}
+  if(S.inv.arrow<=0){toast('Anak panah habis');return;}
+  S.inv.arrow--;
+  let target=null,bd=560;for(const e of S.enemies){const d=dist(e.x,e.y,p.x,p.y);if(d<bd){bd=d;target=e;}}
+  if(S.boss&&!S.bossDead&&dist(S.boss.x,S.boss.y,p.x,p.y)<bd)target=S.boss;
+  const dir={down:[0,1],up:[0,-1],left:[-1,0],right:[1,0]}[p.dir]||[0,1];
+  const vx=target?(target.x-p.x)/Math.max(1,dist(target.x,target.y,p.x,p.y))*620:dir[0]*620;
+  const vy=target?(target.y-p.y)/Math.max(1,dist(target.x,target.y,p.x,p.y))*620:dir[1]*620;
+  S.arrows.push({x:p.x,y:p.y-34,vx,vy,t:0});sfx('hit');updateHUD();
+}
+function updateArrows(dt){
+  if(!S.arrows)S.arrows=[];
+  for(const a of S.arrows){a.t+=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;
+    for(const e of[...S.enemies]){if(dist(a.x,a.y,e.x,e.y-26)<40){e.hp-=22;e.aggro=true;a.t=9;spawnParticles(e.x,e.y-34,'#ff5252',7);if(e.hp<=0)killEnemy(e,false);break;}}
+    if(a.t<9&&S.boss&&!S.bossDead&&dist(a.x,a.y,S.boss.x,S.boss.y-40)<78){S.boss.hp-=22;S.boss.aggro=true;a.t=9;if(S.boss.hp<=0)killEnemy(S.boss,true);}
+  }
+  S.arrows=S.arrows.filter(a=>a.t<1.1);
+}
+
+/* --- ISOMETRIC terrain + render --- */
+const ISO={x:(x,y)=>(x-y)*0.537,y:(x,y)=>(x+y)*0.31};
+let isoTerrain=null;
+function renderIsoTerrain(){
+  const sc=0.5,W=1934,H=1118;
+  isoTerrain=document.createElement('canvas');isoTerrain.width=W;isoTerrain.height=H;
+  const g=isoTerrain.getContext('2d');g.imageSmoothingEnabled=false;
+  const rnd=mulberry(4242);
+  const pal={deep:['#17708f','#1a7a9c','#14637f'],water:['#35b3c9','#3fc0d4','#2ea6bd'],sand:['#f2dfae','#ecd29a','#f7e8bd'],grass:['#63b84e','#57a944','#6fc257','#5cae49'],swamp:['#4f8552','#457a49','#598c55'],rocky:['#94979c','#86898f','#a2a5aa'],temple:['#bcae8a','#ae9f79','#c8ba96'],dirt:['#b58a62','#a97c50','#c0946c']};
+  const px=48;
+  for(let y=0;y<WORLD;y+=px)for(let x=0;x<WORLD;x+=px){
+    const t=terrainAt(x+px/2,y+px/2);const cols=pal[t];
+    const cx=(ISO.x(x+px/2,y+px/2)*sc)+W/2,cy=ISO.y(x+px/2,y+px/2)*sc;
+    const hw=px*0.537*sc+1,hh=px*0.31*sc+1;
+    g.fillStyle=cols[Math.floor(rnd()*cols.length)];
+    g.beginPath();g.moveTo(cx,cy-hh);g.lineTo(cx+hw,cy);g.lineTo(cx,cy+hh);g.lineTo(cx-hw,cy);g.closePath();g.fill();
+    if(rnd()<0.14){g.fillStyle='rgba(0,0,0,.09)';g.fillRect(cx-3,cy-2,6,4);}
+    if(t==='grass'&&rnd()<0.16){g.fillStyle='#8bd46a';g.fillRect(cx-4,cy-3,3,6);g.fillRect(cx+2,cy-4,3,7);}
+    if(t==='water'&&rnd()<0.14){g.fillStyle='rgba(255,255,255,.4)';g.fillRect(cx-7,cy-1,14,2);}
+    if(t==='sand'&&rnd()<0.08){g.fillStyle='#fff6da';g.fillRect(cx-3,cy-1,6,3);}
+  }
+  terrainCanvas=isoTerrain; // minimap/peta memakai versi iso
+}
+renderIsoTerrain();
+function render(t){
+  ctx.fillStyle='#17708f';ctx.fillRect(0,0,VW,VH);
+  if(!S)return;
+  const p=S.player,pc={x:ISO.x(p.x,p.y),y:ISO.y(p.x,p.y)};
+  const camX=pc.x-VW/2,camY=pc.y-VH/2;
+  ctx.save();ctx.translate(-Math.round(camX),-Math.round(camY));ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(isoTerrain,-1934,0,3868,2236);
+  const wrap=(x,y,f)=>{ctx.save();ctx.translate(ISO.x(x,y)-x,ISO.y(x,y)-y);f();ctx.restore();};
+  // kapal karam + rakit bekal + pedagang + tiki + kandang
+  wrap(WRECK.x,WRECK.y,()=>{shadow(WRECK.x,WRECK.y+16,100);
+    ctx.fillStyle='#6d4c2f';ctx.beginPath();ctx.moveTo(WRECK.x-115,WRECK.y);ctx.lineTo(WRECK.x+105,WRECK.y-16);ctx.lineTo(WRECK.x+66,WRECK.y+32);ctx.lineTo(WRECK.x-76,WRECK.y+36);ctx.fill();
+    ctx.fillStyle='#54371d';for(let i=0;i<5;i++)ctx.fillRect(WRECK.x-100+i*42,WRECK.y-4-i*2,8,38);
+    ctx.fillStyle='#8a6238';ctx.fillRect(WRECK.x-8,WRECK.y-112,9,106);
+    ctx.fillStyle='#e8dcc0';ctx.beginPath();ctx.moveTo(WRECK.x+2,WRECK.y-106);ctx.lineTo(WRECK.x+72,WRECK.y-44);ctx.lineTo(WRECK.x+2,WRECK.y-38);ctx.fill();});
+  if(!S.raftLoot)wrap(RAFT_LOOT.x,RAFT_LOOT.y,()=>{drawSpr(SPR.raft,RAFT_LOOT.x,RAFT_LOOT.y+14,6.4,false);
+    ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('🎒',RAFT_LOOT.x,RAFT_LOOT.y-26+Math.sin(t*3)*4);});
+  wrap(MERCHANT.x,MERCHANT.y,()=>{drawSpr(SPR.raft,MERCHANT.x,MERCHANT.y+16,7.6,false);
+    ctx.fillStyle='#8a6238';ctx.fillRect(MERCHANT.x-3,MERCHANT.y-88,6,76);
+    ctx.fillStyle='#e8dcc0';ctx.beginPath();ctx.moveTo(MERCHANT.x+3,MERCHANT.y-86);ctx.lineTo(MERCHANT.x+52,MERCHANT.y-34);ctx.lineTo(MERCHANT.x+3,MERCHANT.y-28);ctx.fill();
+    drawCharacter(MERCHANT.x-26,MERCHANT.y-6,'player',0,false,'down',0);
+    ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('PEDAGANG',MERCHANT.x,MERCHANT.y-100);});
+  wrap(TIKI.x,TIKI.y,()=>{shadow(TIKI.x,TIKI.y+6,36);drawSpr(SPR.tiki,TIKI.x,TIKI.y+8,7,false);
+    if(S.tikiQuest===0||S.tikiQuest===2){ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('❗',TIKI.x,TIKI.y-84+Math.sin(t*3)*4);}});
+  if(S.cage&&!S.cage.opened)wrap(S.cage.x,S.cage.y,()=>{drawSpr(SPR.monkey[0],S.cage.x,S.cage.y+4,3.9,false);drawSpr(SPR.cage,S.cage.x,S.cage.y+10,7,false);});
+  for(const s of S.structures)if(s.type==='floor')wrap(s.x,s.y,()=>drawStructure(s,t));
+  for(const c of S.crops)wrap(c.x,c.y,()=>{
+    ctx.fillStyle='#6d4c2f';ctx.fillRect(c.x-24,c.y-6,48,14);
+    const h=10+c.grow*34;ctx.fillStyle=c.kind==='berry'?'#43a047':'#7cb342';
+    for(let i=-1;i<=1;i++)ctx.fillRect(c.x+i*14-3,c.y-h,6,h);
+    if(c.grow>=1){ctx.fillStyle=c.kind==='berry'?'#e5395a':'#f2b234';for(let i=-1;i<=1;i++)ctx.fillRect(c.x+i*14-5,c.y-h-8,10,10);}});
+  for(const ch of S.chests)if(!ch.opened)wrap(ch.x,ch.y,()=>{shadow(ch.x,ch.y+6,32);drawSpr(SPR.chest,ch.x,ch.y+8,5.8,false);
+    ctx.fillStyle='rgba(255,213,79,'+(0.5+Math.sin(t*4)*0.3)+')';ctx.fillRect(ch.x-3,ch.y-52,6,6);});
+  const drawables=[];
+  const vis=(x,y)=>{const ix=ISO.x(x,y),iy=ISO.y(x,y);return ix>camX-200&&ix<camX+VW+200&&iy>camY-260&&iy<camY+VH+200;};
+  for(const n of S.nodes)if(vis(n.x,n.y))drawables.push({k:n.x+n.y,f:()=>wrap(n.x,n.y,()=>drawNode(n,t))});
+  for(const s of S.structures)if(s.type!=='floor')drawables.push({k:s.x+s.y+8,f:()=>wrap(s.x,s.y,()=>drawStructure(s,t))});
+  for(const m of S.monkeys)drawables.push({k:m.x+m.y,f:()=>wrap(m.x,m.y,()=>{drawCharacter(m.x,m.y,'monkey',m.walk,m.flip);
+    if(m.tamed){ctx.font='15px sans-serif';ctx.textAlign='center';ctx.fillText({follow:'♥',wood:'🪵',stone:'🪨',guard:'🛡',train:'🎓',carry:'📦'}[m.mode]||'♥',m.x,m.y-56);}
+    if(m.carry){ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(ICONS[m.carry],m.x+18,m.y-38);}})});
+  for(const e of S.enemies)drawables.push({k:e.x+e.y,f:()=>wrap(e.x,e.y,()=>{drawCharacter(e.x,e.y,e.type,e.walk,e.flip);
+    if(e.hp<e.max){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(e.x-24,e.y-58,48,6);ctx.fillStyle='#e53935';ctx.fillRect(e.x-23,e.y-57,46*e.hp/e.max,4);}})});
+  if(S.boss&&!S.bossDead)drawables.push({k:S.boss.x+S.boss.y,f:()=>wrap(S.boss.x,S.boss.y,()=>drawCharacter(S.boss.x,S.boss.y,'boss',S.boss.walk,S.boss.flip))});
+  drawables.push({k:p.x+p.y+2,f:()=>wrap(p.x,p.y,()=>{
+    if(p.raft)drawSpr(SPR.raft,p.x,p.y+20,7,false);
+    if(S.dodgeT>0){ctx.save();ctx.translate(p.x,p.y-24);ctx.rotate((0.38-S.dodgeT)*14);ctx.translate(-p.x,-(p.y-24));drawCharacter(p.x,p.y,'player',p.walk,p.flip,p.dir,p.swing);ctx.restore();}
+    else drawCharacter(p.x,p.y,'player',p.walk,p.flip,p.dir,p.swing);
+  })});
+  drawables.sort((a,b)=>a.k-b.k).forEach(d=>d.f());
+  for(const a of (S.arrows||[]))wrap(a.x,a.y,()=>{ctx.strokeStyle='#f5ead2';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x-a.vx*0.04,a.y-a.vy*0.04);ctx.lineTo(a.x,a.y);ctx.stroke();});
+  for(let i=0;i<4;i++){const bx=((t*36+i*900)%(WORLD+400))-200,by=420+i*560+Math.sin(t*2+i)*26;
+    if(vis(bx,by))wrap(bx,by,()=>drawSpr(SPR.bird,bx,by,3.2,false));}
+  for(const pt of particles)wrap(pt.x,pt.y,()=>{ctx.globalAlpha=clamp(1-pt.t/pt.life,0,1);ctx.fillStyle=pt.color;ctx.fillRect(pt.x,pt.y,pt.size,pt.size);ctx.globalAlpha=1;});
+  ctx.font='900 15px sans-serif';ctx.textAlign='center';
+  for(const f of floaters)wrap(f.x,f.y,()=>{ctx.globalAlpha=clamp(1.4-f.t,0,1);ctx.fillStyle='#000';ctx.fillText(f.text,f.x+1,f.y+1);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);ctx.globalAlpha=1;});
+  ctx.restore();
+  const h=S.time*24;let dark=0,tint=null;
+  if(h<5||h>19.5)dark=0.5;else if(h<7)dark=0.5-(h-5)/2*0.5;else if(h>17.5){dark=(h-17.5)/2*0.5;tint='rgba(255,120,40,.13)';}
+  if(tint){ctx.fillStyle=tint;ctx.fillRect(0,0,VW,VH);}
+  if(dark>0.02){
+    ctx.fillStyle=`rgba(8,12,48,${dark})`;ctx.fillRect(0,0,VW,VH);
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    const warm=(wx,wy,r)=>{const gx=ISO.x(wx,wy)-camX,gy=ISO.y(wx,wy)-camY;if(gx<-r||gy<-r||gx>VW+r||gy>VH+r)return;const gr=ctx.createRadialGradient(gx,gy,6,gx,gy,r);gr.addColorStop(0,'rgba(255,160,60,.34)');gr.addColorStop(1,'rgba(255,160,60,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(gx,gy,r,0,7);ctx.fill();};
+    for(const s of S.structures)if(s.type==='campfire'||s.type==='furnace')warm(s.x,s.y-20,180+Math.sin(t*9)*14);
+    for(const s of S.structures)if(s.type==='torch')warm(s.x,s.y-36,115);
+    warm(p.x,p.y-26,100);ctx.restore();
+    ctx.fillStyle='rgba(255,245,157,.9)';
+    for(let i=0;i<26;i++){const fx=(Math.sin(i*37.7+t*0.7)*0.5+0.5)*VW,fy=(Math.cos(i*53.3+t*0.5)*0.5+0.5)*VH;if(Math.sin(t*3+i*2.4)>0.2)ctx.fillRect(fx,fy,3,3);}
+  }
+  if(S.rain>0){
+    ctx.fillStyle='rgba(30,50,80,.16)';ctx.fillRect(0,0,VW,VH);
+    ctx.strokeStyle='rgba(174,214,241,.75)';ctx.lineWidth=2;ctx.beginPath();
+    for(let i=0;i<90;i++){const rx=(i*83+t*620)%VW,ry=(i*57+t*900)%VH;ctx.moveTo(rx,ry);ctx.lineTo(rx-5,ry+15);}
+    ctx.stroke();
+  }
+  drawMinimap();
+}
+/* --- HUD slot inventaris bawah --- */
+function updateHUD(){
+  if(!S)return;const p=S.player;
+  $('hpFill').style.width=clamp(p.hp,0,100)+'%';
+  $('hungerFill').style.width=clamp(p.hunger,0,100)+'%';
+  $('thirstFill').style.width=clamp(p.thirst,0,100)+'%';
+  $('stamFill').style.width=clamp(p.stam,0,100)+'%';
+  $('dayLabel').textContent=fmtTime()+(S.island===2?' · Pulau 2':'');
+  const q=QUESTS[S.quest];$('quest').textContent=q?'🎯 '+q.text:'';
+  const slots=[['pebble'],['wood'],['palmLeaf'],['rope'],['berry'],['banana'],['stone'],['fiber'],['gold']];
+  $('hotbar').innerHTML=slots.map(([k])=>`<div class="hot-slot${S.inv[k]>0?' sel':''}"><span class="hi">${ICONS[k]}</span>${S.inv[k]}</div>`).join('');
+  const boss=S.boss,showBoss=boss&&!S.bossDead&&dist(boss.x,boss.y,p.x,p.y)<560;
+  $('bossBar').classList.toggle('hidden',!showBoss);
+  if(showBoss)$('bossFill').style.width=clamp(boss.hp/boss.max*100,0,100)+'%';
+  $('bossName').textContent='🦀 KEPITING RAJA';
+}
+/* tombol dodge + panah */
+(function(){
+  const ab=$('actionBtns');
+  const dodge=document.createElement('button');dodge.className='small-btn';dodge.textContent='GULING';
+  dodge.addEventListener('pointerdown',e=>{e.preventDefault();doDodge();});
+  const bow=document.createElement('button');bow.className='small-btn';bow.textContent='PANAH';
+  bow.addEventListener('pointerdown',e=>{e.preventDefault();shootArrow();});
+  ab.insertBefore(bow,ab.firstChild);ab.insertBefore(dodge,ab.firstChild);
+})();
+/* panel monyet: mode latih/bawa peti + beri alat */
+const MODES2=[['follow','Ikuti'],['train','Latih (mimic)'],['wood','Kumpul Kayu'],['stone','Kumpul Batu'],['guard','Jaga Camp'],['carry','Bawa Peti']];
+function showMonkeys(){
+  const tamed=S.monkeys.filter(m=>m.tamed);
+  if(!tamed.length){openPanel('Monyet','<p>Belum ada monyet jinak. Bebaskan monyet dari kandang dekat pantai, atau beri pisang/beri ke monyet liar.</p>');return;}
+  let html='<p class="legend">Mode LATIH: lakukan aksi (tebang/pukul batu/serang) di dekat monyet, dia meniru tugas itu.</p>';
+  tamed.forEach((m,i)=>{
+    html+=`<div class="craft-row"><div class="ci">🐒</div><div class="ct"><b>Monyet ${i+1}${m.tool?' · beralat':''}</b><span>Mode: ${(MODES2.find(x=>x[0]===m.mode)||[])[1]||m.mode}${m.carry?' · bawa '+ITEMS[m.carry]:''}</span></div>${m.tool?'':`<button data-givetool="${i}">Beri Alat</button>`}</div>`;
+    html+='<div style="display:flex;gap:5px;flex-wrap:wrap;margin:0 0 10px">'+MODES2.map(([mode,n])=>`<button data-mode="${i}:${mode}" style="flex:1 1 30%;padding:8px 2px;border:0;border-radius:999px;font-weight:900;font-size:12px;background:${m.mode===mode?'#f9a825':'#43a047'};color:${m.mode===mode?'#3e2723':'#fff'}">${n}</button>`).join('')+'</div>';
+  });
+  openPanel('Mode Monyet',html);
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const[i,m]=b.dataset.mode.split(':');const t=S.monkeys.filter(x=>x.tamed)[+i];if(t){t.mode=m;t.state='idle';t.target=null;}sfx('monkey');showMonkeys();});
+  document.querySelectorAll('[data-givetool]').forEach(b=>b.onclick=()=>{const t=S.monkeys.filter(x=>x.tamed)[+b.dataset.givetool];
+    if(S.inv.wood>=2&&S.inv.stone>=1){S.inv.wood-=2;S.inv.stone-=1;t.tool=true;toast('Monyet beralat: kumpul lebih cepat');sfx('craft');}
+    else toast('Butuh 2 kayu + 1 batu');showMonkeys();updateHUD();});
+}
+function startGame(fresh){
+  if(fresh||!loadGame()){S=newState();genWorld();
+    // labirin reruntuhan kecil dekat kuil
+    [[-180,-120],[-60,-120],[60,-120],[180,-120],[-180,0],[180,0],[-180,120],[-60,120],[180,120]].forEach(([dx,dy])=>S.structures.push({type:'ruinWall',x:TEMPLE.x+dx,y:TEMPLE.y+dy,store:null}));
+  }else{S=loadGame();if(!S.unlocked)S.unlocked=['handAxe','multitool','club','campfire','strawBed'];if(!S.cage)S.cage={x:2050,y:2850,opened:true};if(S.raftLoot===undefined)S.raftLoot=true;if(!S.arrows)S.arrows=[];}
+  particles=[];floaters=[];playing=true;paused=false;
+  $('title').classList.add('hidden');$('dead').classList.add('hidden');$('hud').classList.remove('hidden');
+  $('muteBtn').textContent=S.muted?'Bisu':'Suara';
+  audioInit();if(masterGain)masterGain.gain.value=S.muted?0:0.5;
+  updateHUD();toast(fresh?'Terdampar! Ambil bekal dari rakit karam':'Selamat datang kembali');
+  saveGame();
+}
+window.__game.debug.travel=travelIsland;
+window.__game.debug.dodge=doDodge;
+window.__game.debug.shoot=shootArrow;
+window.__game.debug.merchant=showMerchant;
+window.__game.debug.tiki=showTiki;
