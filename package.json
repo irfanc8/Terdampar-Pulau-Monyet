@@ -16,5 +16,5 @@
   "scripts": {
     "sync-www": "cp index.html app.js styles.css www/ && rm -rf www/icons && cp -r icons www/"
   },
-  "version": "2.0.0"
+  "version": "2.1.0"
 }
