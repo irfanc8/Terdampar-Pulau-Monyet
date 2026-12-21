@@ -1,1 +1,20 @@
-{"author":"","dependencies":{"@capacitor/cli":"^7.6.11","@capacitor/core":"^7.6.11","@capacitor/ios":"^7.6.11"},"description":"Terdampar: Pulau Monyet — game survival pulau original","devDependencies":{"typescript":"^5.9.3"},"keywords":[],"license":"ISC","main":"app.js","name":"terdampar-pulau-monyet","scripts":{"sync-www":"cp index.html app.js styles.css www/ && rm -rf www/icons && cp -r icons www/"},"version":"1.0.0"}
+{
+  "author": "",
+  "dependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11"
+  },
+  "description": "Terdampar: Pulau Monyet \u2014 game survival pulau original",
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "keywords": [],
+  "license": "ISC",
+  "main": "app.js",
+  "name": "terdampar-pulau-monyet",
+  "scripts": {
+    "sync-www": "cp index.html app.js styles.css www/ && rm -rf www/icons && cp -r icons www/"
+  },
+  "version": "2.0.0"
+}
