@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Terdampar: Pulau Monyet</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="bars">
+    <div class="bar-row"><span>Nyawa</span><div class="bar"><div id="hpFill"></div></div></div>
+    <div class="bar-row"><span>Lapar</span><div class="bar"><div id="hungerFill"></div></div></div>
+    <div id="dayLabel">Hari 1 · Pagi</div>
+  </div>
+  <div id="quest"></div>
+  <div id="invChips"></div>
+  <div id="toast"></div>
+  <div id="minimapWrap"><canvas id="minimap" width="96" height="96"></canvas></div>
+  <button id="muteBtn" class="round-btn">Suara: Nyala</button>
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div id="actionBtns">
+    <button id="eatBtn" class="small-btn">Makan</button>
+    <button id="craftBtn" class="small-btn">Crafting</button>
+    <button id="bagBtn" class="small-btn">Tas</button>
+    <button id="actBtn">AKSI</button>
+  </div>
+</div>
+
+<div id="panel" class="hidden">
+  <div id="panelCard">
+    <div id="panelHead"><h2 id="panelTitle">Crafting</h2><button id="panelClose">Tutup</button></div>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<div id="title">
+  <div id="titleCard">
+    <div id="titleArt"></div>
+    <h1>Terdampar</h1>
+    <p class="subtitle">Pulau Monyet</p>
+    <p class="desc">Kapalmu karam. Kumpulkan kayu dan batu, buat alat, bangun camp, jinakkan monyet pembantu, dan bertahan hidup di pulau ini.</p>
+    <button id="continueBtn" class="big-btn hidden">Lanjut Main</button>
+    <button id="newBtn" class="big-btn">Main Baru</button>
+    <div class="howto">
+      <p><b>Cara main:</b> joystick kiri untuk jalan, tombol AKSI untuk memukul pohon/batu, memetik beri, menyerang hewan, dan memberi beri ke monyet liar.</p>
+      <p>Buat kapak, api unggun, dan tenda lewat Crafting. Makan beri atau daging masak supaya tidak kelaparan. Malam hari hewan agresif lebih banyak.</p>
+    </div>
+  </div>
+</div>
+
+<div id="dead" class="hidden">
+  <div id="deadCard">
+    <h1>Kamu Pingsan</h1>
+    <p id="deadText">Kamu terbangun di dekat camp.</p>
+    <button id="respawnBtn" class="big-btn">Bangun Lagi</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
